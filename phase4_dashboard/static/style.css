@@ -1,0 +1,7 @@
+.critical-alert { background-color: #ff4444; color: white; padding: 10px; border-radius: 5px; margin-bottom: 5px; }
+.high-alert { background-color: #ff8800; color: white; padding: 10px; border-radius: 5px; margin-bottom: 5px; }
+.medium-alert { background-color: #ffcc00; color: black; padding: 10px; border-radius: 5px; margin-bottom: 5px; }
+.low-alert { background-color: #44aaff; color: white; padding: 10px; border-radius: 5px; margin-bottom: 5px; }
+.metric-card { background-color: #1e2130; color: white; padding: 15px; border-radius: 10px; text-align: center; border: 1px solid #333; margin-bottom: 10px;}
+.metric-card h3 { font-size: 1rem; color: #888; margin-top: 0; }
+.metric-card h2 { font-size: 2rem; margin-bottom: 0; }

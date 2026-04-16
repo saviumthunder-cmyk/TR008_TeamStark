@@ -1,0 +1,39 @@
+phase5:
+  evaluation:
+    metrics:
+      - accuracy
+      - precision
+      - recall
+      - f1_score
+      - false_positive_rate
+      - auc_roc
+      - detection_latency
+      - throughput
+    test_split: 0.2
+    cross_validation_folds: 5
+    random_seed: 42
+  
+  optimization:
+    method: "bayesian"
+    n_trials: 100
+    objective: "minimize_fpr"
+    early_stopping_rounds: 20
+    parallel_jobs: 4
+    
+  fp_reduction:
+    enabled: true
+    methods:
+      - consensus_check
+      - whitelist
+      - temporal_filter
+      - correlation_check
+      - adaptive_threshold
+    consensus_window: 3
+    min_agreement: 0.6
+  
+  performance:
+    profile_enabled: true
+    benchmark_sizes: [1000, 10000, 100000, 500000]
+    cache_enabled: true
+    max_workers: 8
+    use_gpu: true

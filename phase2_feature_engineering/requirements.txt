@@ -1,0 +1,11 @@
+numba
+h5py
+pyarrow
+scipy
+scikit-learn
+pandas
+numpy
+datasketch
+plotly
+streamlit
+pyyaml

@@ -1,0 +1,8 @@
+scikit-learn
+numpy
+pandas
+scikit-optimize
+psutil
+redis
+scipy
+loguru

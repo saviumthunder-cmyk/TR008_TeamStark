@@ -1,0 +1,35 @@
+windows:
+  short: 10  # seconds
+  medium: 60
+  long: 300
+  
+feature_groups:
+  frequency: true
+  parameters: true
+  sequence: true
+  statistical: true
+  
+parameter_types:
+  numeric: ["latency", "bytes", "status_code", "duration"]
+  categorical: ["user_id", "ip", "endpoint", "method"]
+  temporal: ["timestamp", "duration"]
+  text: ["error_msg", "query"]
+  
+advanced:
+  adaptive_windowing: true
+  feature_crosses: true
+  embeddings: false
+  streaming_algorithms: true
+  
+feature_selection:
+  method: "mutual_information"
+  top_k: 50
+  correlation_threshold: 0.95
+  
+scaling:
+  method: "robust"  # or standard, minmax
+  
+output:
+  format: "hdf5"
+  compression: "lzf"
+  save_sequences: true

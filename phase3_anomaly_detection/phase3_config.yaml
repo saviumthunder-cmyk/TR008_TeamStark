@@ -1,0 +1,52 @@
+models:
+  isolation_forest:
+    enabled: true
+    n_estimators: 200
+    contamination: 0.1
+    random_state: 42
+  
+  lstm_autoencoder:
+    enabled: true
+    sequence_length: 10
+    hidden_dims: [128, 64, 32]
+    learning_rate: 0.001
+    epochs: 20
+    batch_size: 64
+  
+  xgboost:
+    enabled: true
+    max_depth: 6
+    n_estimators: 300
+    learning_rate: 0.05
+  
+  graph_neural_net:
+    enabled: false  # Optional, resource intensive
+  
+ensemble:
+  strategy: "weighted_average"  # weighted_average, voting, stacking
+  weights: [0.3, 0.4, 0.3]  # IF, LSTM, XGB
+  
+threshold:
+  method: "adaptive_percentile"
+  percentile: 95
+  min_threshold: 0.5
+  max_threshold: 0.95
+  
+severity:
+  levels: 4
+  thresholds: [0.5, 0.7, 0.85, 0.95]
+  
+explainability:
+  enabled: true
+  method: "shap"
+  max_features: 5
+  
+real_time:
+  batch_size: 100
+  max_queue_size: 10000
+  prediction_timeout_ms: 100
+  
+evaluation:
+  test_split: 0.2
+  cross_validation_folds: 5
+  save_predictions: true
