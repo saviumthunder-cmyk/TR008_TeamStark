@@ -1,0 +1,18 @@
+drain:
+  depth: 4
+  sim_th: 0.5
+  max_children: 100
+  
+preprocessing:
+  lowercase: true
+  mask_ips: true
+  mask_emails: true
+  
+performance:
+  batch_size: 10000
+  num_workers: 4
+  max_memory_mb: 2048
+  
+output:
+  format: "parquet"  # or sqlite, jsonl
+  compression: "snappy"

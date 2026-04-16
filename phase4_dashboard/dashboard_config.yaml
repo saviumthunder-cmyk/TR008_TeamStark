@@ -1,0 +1,35 @@
+dashboard:
+  title: "Log Anomaly Detection System"
+  theme: "dark"
+  auto_refresh_interval: 5
+  max_alerts_display: 1000
+  
+alerts:
+  sound_enabled: true
+  browser_notifications: true
+  retention_days: 7
+  severity_colors:
+    critical: "#ff4444"
+    high: "#ff8800"
+    medium: "#ffcc00"
+    low: "#44aaff"
+    
+visualizations:
+  default_time_range: "1 hour"
+  max_points_per_chart: 10000
+  animation_duration_ms: 500
+  
+performance:
+  update_threshold_seconds: 2
+  cache_size_mb: 500
+  websocket_port: 8765
+  
+feedback:
+  store_in_database: true
+  retrain_threshold: 100
+  export_format: "csv"
+  
+export:
+  formats: ["csv", "json", "parquet"]
+  compression: true
+  email_reports: false
