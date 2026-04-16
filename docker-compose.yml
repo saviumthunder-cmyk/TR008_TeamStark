@@ -1,0 +1,102 @@
+version: '3.8'
+
+services:
+  # -------------------------------------
+  # Streaming Infrastructure
+  # -------------------------------------
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - 22181:2181
+
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    depends_on:
+      - zookeeper
+    ports:
+      - 29092:29092
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+  # -------------------------------------
+  # Full-Text Search & Log Storage
+  # -------------------------------------
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.8.0
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.8.0
+    depends_on:
+      - elasticsearch
+    ports:
+      - "5601:5601"
+
+  # -------------------------------------
+  # Metrics & Monitoring
+  # -------------------------------------
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    depends_on:
+      - prometheus
+    ports:
+      - "3000:3000"
+
+  # -------------------------------------
+  # Distributed Tracing
+  # -------------------------------------
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    environment:
+      - COLLECTOR_ZIPKIN_HOST_PORT=:9411
+    ports:
+      - "16686:16686"
+      - "14268:14268"
+
+  # -------------------------------------
+  # Application Services
+  # -------------------------------------
+  mlflow:
+    image: devries/mlflow:latest
+    ports:
+      - "5000:5000"
+
+  api_gateway:
+    image: traefik:v2.10
+    command: --api.insecure=true --providers.docker=true
+    ports:
+      - "80:80"
+      - "8080:8080" # Web UI
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  anomaly_detector_engine:
+    build: .
+    # command: python advanced_engine.py
+    depends_on:
+      - kafka
+      - elasticsearch
+    environment:
+      - KAFKA_BROKERS=kafka:9092
+      - ELASTIC_URL=http://elasticsearch:9200
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
