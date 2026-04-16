@@ -13,7 +13,8 @@ import {
   Pause,
   Bug,
   Server,
-  TerminalSquare
+  TerminalSquare,
+  UploadCloud
 } from "lucide-react";
 
 export default function Dashboard() {
@@ -43,78 +44,52 @@ export default function Dashboard() {
     { id: 202, title: "Restarted Payment Service", status: "Resolved", color: "emerald", reason: "Cleared stuck payment processing threads safely.", time: "10 mins ago" },
   ]);
 
-  // Live Log Simulation Effect
+  // Live WebSocket Connection from Python Backend
   useEffect(() => {
     if (!isLive) return;
 
-    const interval = setInterval(() => {
+    const socket = new WebSocket("ws://localhost:8000/ws/log-stream");
+
+    socket.onopen = () => {
+      setLogs(prev => [...prev, { id: Date.now(), time: new Date().toLocaleTimeString(), type: "WS", text: "Connected to Python AI Engine Stream...", color: "text-blue-400 font-bold" }]);
+    };
+
+    socket.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      
+      // Update system metrics slightly
       setLogsAnalyzed(prev => prev + Math.floor(Math.random() * 15) + 5);
-      
-      const newLogTypes = [
-        { type: "INFO", text: "Heartbeat Ok from node-worker-1.", color: "text-emerald-400" },
-        { type: "INFO", text: "Processed batch of 500 events.", color: "text-emerald-400" },
-        { type: "DEBUG", text: "Checking routing table for updates.", color: "text-blue-400" },
-        { type: "WARN", text: "Slight delay in processing queue.", color: "text-yellow-400" },
-      ];
-      
-      const r = Math.floor(Math.random() * newLogTypes.length);
-      const now = new Date();
-      const timeStr = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
-
-      setLogs(prev => {
-        const newLogs = [...prev, { id: Date.now(), time: timeStr, ...newLogTypes[r] }];
-        if (newLogs.length > 50) newLogs.shift();
-        return newLogs;
-      });
-
       if (Math.random() > 0.8) setAccuracy(prev => +(prev + (Math.random() * 0.2 - 0.1)).toFixed(2));
 
-    }, 1500);
-
-    return () => clearInterval(interval);
-  }, [isLive]);
-
-  // Autonomous Anomaly Injection Engine (Every 25 seconds)
-  useEffect(() => {
-    if (!isLive) return;
-
-    const anomalyInterval = setInterval(() => {
-      const now = new Date();
-      const timeStr = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
-
-      const scenarios = [
-        { logText: "CPU THERMAL THROTTLING DETECTED ON COMPUTE-7", alertTitle: "Compute Layer Overheat", alertDesc: "Sustained 99% CPU utilization detected across 3 nodes.", actionTitle: "Rebalancing workloads to idle nodes", actionReason: "Distributing load to prevent total node hardware failure.", actionColor: "orange" },
-        { logText: "UNEXPECTED PACKET LOSS IN VPC-WEST", alertTitle: "Network Degradation", alertDesc: "Subnet routing dropped 15% of packets in trailing window.", actionTitle: "Rerouting traffic to secondary VPC", actionReason: "Bypassing degraded network switches to maintain 100% uptime.", actionColor: "indigo" },
-        { logText: "DATABASE DEADLOCK EXCEPTION: TRANSACTION ROLLED BACK", alertTitle: "Transaction Deadlock Storm", alertDesc: "High contention on user_data blocks.", actionTitle: "Scaling read DB replicas", actionReason: "Splitting read/write load to immediately resolve thread locking.", actionColor: "blue" }
-      ];
-      const s = scenarios[Math.floor(Math.random() * scenarios.length)];
-
-      // 1. Natural Log Appears
+      // Push raw Log
       setLogs(prev => {
-        const newLogs = [...prev, { id: Date.now(), time: timeStr, type: "CRIT", text: s.logText, color: "text-red-500 font-bold", isCrit: true }];
+        const newLogs = [...prev, { id: Date.now(), ...data }];
         if (newLogs.length > 50) newLogs.shift();
         return newLogs;
       });
 
-      // 2. Anomaly Automatically Detected
-      setTimeout(() => {
-        setAnomalies(prev => [{
-          id: Date.now(), time: "Just now", title: s.alertTitle, desc: s.alertDesc, severity: "Critical", score: (0.9 + Math.random() * 0.09).toFixed(2), bg: `bg-${s.actionColor}-500/10`, border: `border-${s.actionColor}-500/40`, text: `text-${s.actionColor}-400`
-        }, ...prev]);
-        
-        // 3. System Automatically Self-Heals
-        if (autoHeal) {
-          setTimeout(() => {
-            setActions(prev => [{
-              id: Date.now(), title: s.actionTitle, status: "In Progress", color: s.actionColor, reason: s.actionReason, time: "Just now"
-            }, ...prev]);
-          }, 2000);
-        }
-      }, 1000);
-      
-    }, 20000); // Triggers every 20 seconds while live
+      // Execute Anomaly Pipeline if triggered by Python Backend
+      if (data.is_anomaly) {
+        const s = data.anomaly_data;
+        setTimeout(() => {
+          setAnomalies(prev => [{
+            id: Date.now(), time: "Just now", title: s.alertTitle, desc: s.alertDesc, severity: "Critical", score: (0.9 + Math.random() * 0.09).toFixed(2), bg: `bg-${s.actionColor}-500/10`, border: `border-${s.actionColor}-500/40`, text: `text-${s.actionColor}-400`
+          }, ...prev]);
+          
+          if (autoHeal) {
+            setTimeout(() => {
+              setActions(prev => [{
+                id: Date.now(), title: s.actionTitle, status: "In Progress", color: s.actionColor, reason: s.actionReason, time: "Just now"
+              }, ...prev]);
+            }, 2000);
+          }
+        }, 1000);
+      }
+    };
 
-    return () => clearInterval(anomalyInterval);
+    socket.onerror = (error) => console.log("WebSocket Error:", error);
+    
+    return () => socket.close();
   }, [isLive, autoHeal]);
 
   // Auto-scroll logs
@@ -147,6 +122,58 @@ export default function Dashboard() {
         }, 2000);
       }
     }, 1000);
+  };
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await fetch("http://localhost:8000/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      
+      if (data.status === "success") {
+        setLogsAnalyzed(prev => prev + data.processed_count);
+        
+        data.results.forEach((payload, index) => {
+          setTimeout(() => {
+            setLogs(prev => {
+               const newLogs = [...prev, { id: Date.now() + index, ...payload }];
+               if (newLogs.length > 50) newLogs.shift();
+               return newLogs;
+            });
+
+            if (payload.is_anomaly) {
+              const s = payload.anomaly_data;
+              setAnomalies(prev => [{
+                id: Date.now() + index, time: "Just now", title: s.alertTitle, desc: s.alertDesc, severity: "Critical", score: (0.9 + Math.random() * 0.09).toFixed(2), bg: `bg-${s.actionColor}-500/10`, border: `border-${s.actionColor}-500/40`, text: `text-${s.actionColor}-400`
+              }, ...prev]);
+              
+              if (autoHeal) {
+                setTimeout(() => {
+                  setActions(prev => [{
+                    id: Date.now() + index, title: s.actionTitle, status: "In Progress", color: s.actionColor, reason: s.actionReason, time: "Just now"
+                  }, ...prev]);
+                }, 1000);
+              }
+            }
+          }, index * 200); // simulate stream delay for bulk upload
+        });
+      } else {
+        alert(data.error);
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Failed to upload file");
+    }
+    
+    e.target.value = null; // reset
   };
 
   const filtersArr = ["All", "Critical", "High", "Medium", "Low"];
@@ -252,10 +279,17 @@ export default function Dashboard() {
             ))}
           </div>
 
-          <Button onClick={injectAnomaly} className="bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20 rounded-xl transition-all font-bold">
-            <Bug className="w-4 h-4 mr-2" />
-            Inject Test Anomaly
-          </Button>
+          <div className="flex gap-2">
+            <label className="cursor-pointer bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 border border-blue-500/20 rounded-xl transition-all font-bold px-4 py-2 flex items-center justify-center text-sm shadow-sm md:w-auto w-full">
+              <UploadCloud className="w-4 h-4 mr-2" />
+              Upload Logs
+              <input type="file" accept=".csv,.json" className="hidden" onChange={handleFileUpload} />
+            </label>
+            <Button onClick={injectAnomaly} className="bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20 rounded-xl transition-all font-bold">
+              <Bug className="w-4 h-4 mr-2" />
+              Inject Test Anomaly
+            </Button>
+          </div>
         </div>
 
         {/* Main Content Grid */}

@@ -79,12 +79,15 @@ class LogAnomalyDetector:
                 
         return parsed
     
-    def extract_features(self, logs: List[str]) -> np.ndarray:
+    def extract_features(self, logs: List[str], is_training: bool = False) -> np.ndarray:
         """Extract features from logs for anomaly detection"""
         parsed_logs = [self.parse_log(log) for log in logs]
         
         # Text features using TF-IDF
-        text_features = self.vectorizer.fit_transform(logs).toarray()
+        if is_training:
+            text_features = self.vectorizer.fit_transform(logs).toarray()
+        else:
+            text_features = self.vectorizer.transform(logs).toarray()
         
         # Statistical features
         statistical_features = []
@@ -116,11 +119,15 @@ class LogAnomalyDetector:
         
         # Combine features
         combined_features = np.hstack([text_features, statistical_features])
-        return self.scaler.fit_transform(combined_features)
+        
+        if is_training:
+            return self.scaler.fit_transform(combined_features)
+        else:
+            return self.scaler.transform(combined_features)
     
     def train(self, logs: List[str]):
         """Train the anomaly detection model"""
-        features = self.extract_features(logs)
+        features = self.extract_features(logs, is_training=True)
         self.model.fit(features)
         
         # Calculate historical statistics
@@ -133,7 +140,7 @@ class LogAnomalyDetector:
         
     def detect_anomalies(self, logs: List[str]) -> List[Dict]:
         """Detect anomalies in log entries"""
-        features = self.extract_features(logs)
+        features = self.extract_features(logs, is_training=False)
         predictions = self.model.predict(features)
         scores = self.model.score_samples(features)
         
